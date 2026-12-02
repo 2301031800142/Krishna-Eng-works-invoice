@@ -3,13 +3,13 @@
   "short_name": "KEW Billing",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#f3f4f6",
   "theme_color": "#dc2626",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/1055/1055644.png",
+      "src": "./logo.jpg",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/jpeg"
     }
   ]
 }
