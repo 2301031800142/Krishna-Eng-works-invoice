@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Krishna Eng. Works - Billing App</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="./logo.jpg">
     <link rel="apple-touch-icon" href="./logo.jpg">
     <meta name="theme-color" content="#dc2626">
     <script src="https://unpkg.com/dexie/dist/dexie.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
 
@@ -61,6 +61,7 @@
         /* Tab Views */
         .tab-view { display: none; padding: 12px; max-width: 600px; margin: 0 auto; }
         .tab-view.active { display: block; }
+        #tab-preview.active { max-width: 100%; padding: 10px; }
 
         /* App Cards */
         .app-card {
@@ -86,7 +87,7 @@
         .form-row { display: flex; gap: 10px; }
         .form-row > .form-group { flex: 1; min-width: 0; }
         label { font-size: 12px; font-weight: 500; color: #6b7280; }
-        input[type="text"], input[type="number"], input[type="date"] {
+        input[type="text"], input[type="number"], input[type="date"], input[type="search"] {
             padding: 11px 12px;
             border: 1px solid #d1d5db;
             border-radius: 8px;
@@ -143,16 +144,100 @@
             font-weight: 700;
             color: var(--red);
             font-size: 18px;
+            margin-bottom: 12px;
+        }
+        .save-bill-btn {
+            width: 100%;
+            background: #16a34a;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
         }
 
-        /* Preview Panel */
-        .preview-panel {
-            width: 100%;
-            overflow-x: auto;
+        /* Zoom Controls & Preview Wrapper */
+        .zoom-bar {
             display: flex;
             justify-content: center;
-            padding: 10px 0;
+            gap: 10px;
+            margin-bottom: 10px;
         }
+        .zoom-btn {
+            background: white;
+            border: 1px solid #d1d5db;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .preview-scroll {
+            width: 100%;
+            overflow: auto;
+            display: flex;
+            justify-content: center;
+            padding-bottom: 20px;
+        }
+        .preview-scale-box {
+            transform-origin: top center;
+            transition: transform 0.15s ease;
+        }
+
+        /* Saved Bills List */
+        .saved-item {
+            background: white;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            border-left: 4px solid var(--red);
+        }
+        .saved-item:active { background: #fef2f2; }
+        .saved-name { font-weight: 700; font-size: 16px; color: #111827; }
+        .saved-meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
+        .saved-amt { font-weight: 700; font-size: 16px; color: var(--red); }
+
+        /* Modal for Saved Bill Actions */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-sheet {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 16px 16px 0 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .modal-title { font-weight: 700; font-size: 16px; margin-bottom: 6px; text-align: center; }
+        .modal-btn {
+            padding: 14px;
+            border-radius: 10px;
+            border: none;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-load { background: var(--red); color: white; }
+        .btn-del { background: #fee2e2; color: #dc2626; }
+        .btn-cancel { background: #f3f4f6; color: #374151; }
 
         /* Bottom Navigation Bar */
         .bottom-nav {
@@ -164,8 +249,8 @@
             display: flex;
             align-items: center;
             justify-content: space-around;
-            padding: 6px 12px;
-            gap: 8px;
+            padding: 6px 8px;
+            gap: 6px;
             box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
             z-index: 100;
         }
@@ -174,16 +259,16 @@
             height: 48px;
             border: none;
             border-radius: 10px;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 700;
             cursor: pointer;
             background: #f3f4f6;
             color: #4b5563;
         }
         .nav-btn.active { background: #fee2e2; color: var(--red); }
-        .nav-btn.download-btn { background: var(--red); color: white; flex: 1.3; }
+        .nav-btn.download-btn { background: var(--red); color: white; }
 
-        /* A4 Page Styling (Strict Preview & Print) */
+        /* A4 Page Styling (Strict Preview & Image Export) */
         .a4-page {
             width: 210mm;
             height: 297mm;
@@ -346,142 +431,150 @@
                 <span>Grand Total</span>
                 <span id="live-grandtotal">₹ 0.00</span>
             </div>
+            <button type="button" class="save-bill-btn" onclick="saveCurrentBill(true)">💾 Save Bill</button>
         </div>
     </div>
 
     <!-- TAB 2: A4 PREVIEW -->
     <div id="tab-preview" class="tab-view">
-        <div class="preview-panel">
-            <div class="a4-page" id="invoice-preview-element">
-                <div class="invoice-container">
-                    <div class="header-top text-red text-sm">
-                        <div>Subject to AHMEDABAD Jurisdiction</div>
-                        <div style="font-weight: bold;">(M) 9979273020</div>
-                    </div>
-                    <div class="tagline-wrapper"><span class="tagline" style="background: var(--red); color: white;">TAX/RETAIL INVOICE</span></div>
-                    <div class="text-center" style="margin-top: 10px;">
-                        <div class="text-red font-impact text-xl main-title">Krishna Eng. Works</div>
-                        <div class="text-red text-sm" style="font-weight: bold;">MFG. REPAIRING & SERVICE PLASTIC EXTRUSION DIES AND PARTS.</div>
-                    </div>
-                    <div class="text-center text-red address-bar text-sm" style="font-weight: bold;">
-                        27, Bal Krishna Nagar, Arbudanagar Road, Ahmedabad.
-                    </div>
-                    <div class="customer-section">
-                        <div class="customer-left">
-                            <div>
-                                <div class="fixed-line"><span class="text-red">M/s.</span><span class="text-black fixed-text" id="out-customer"></span></div>
-                                <div class="fixed-line"><span class="text-black fixed-text" id="out-addr1"></span></div>
-                                <div class="fixed-line"><span class="text-black fixed-text" id="out-addr2"></span></div>
-                            </div>
-                            <div style="margin-top: auto;">
-                                <span class="text-red">GSTIN No. :</span>
-                                <span class="text-black underline-input" id="out-gstin" style="width: 70%; min-width: 100px; border-bottom-style: double; border-bottom-width: 3px;"></span>
-                            </div>
+        <div class="zoom-bar">
+            <button type="button" class="zoom-btn" onclick="changeZoom(-0.15)">➖ Zoom Out</button>
+            <button type="button" class="zoom-btn" onclick="resetZoom()">Fit</button>
+            <button type="button" class="zoom-btn" onclick="changeZoom(0.15)">➕ Zoom In</button>
+        </div>
+        <div class="preview-scroll">
+            <div class="preview-scale-box" id="preview-scale-box">
+                <div class="a4-page" id="invoice-preview-element">
+                    <div class="invoice-container">
+                        <div class="header-top text-red text-sm">
+                            <div>Subject to AHMEDABAD Jurisdiction</div>
+                            <div style="font-weight: bold;">(M) 9979273020</div>
                         </div>
-                        <div class="customer-right">
-                            <div class="state-code text-red" style="font-weight: bold; font-size: 14px;">State GUJARAT Code : 24</div>
-                            <div class="grid-info">
-                                <div class="text-red">Bill No. :</div>
-                                <div class="text-black text-center underline-input" id="out-billno" style="min-width: 100px;"></div>
-                                <div class="text-red">Date :</div>
-                                <div class="text-black text-center underline-input" id="out-date" style="min-width: 100px;"></div>
-                                <div class="text-red">D.C. No. :</div>
-                                <div style="display: flex; gap: 8px; align-items: flex-end;">
-                                    <div class="text-black text-center underline-input" id="out-dc-no" style="flex: 1; min-width: 0;"></div>
+                        <div class="tagline-wrapper"><span class="tagline" style="background: var(--red); color: white;">TAX/RETAIL INVOICE</span></div>
+                        <div class="text-center" style="margin-top: 10px;">
+                            <div class="text-red font-impact text-xl main-title">Krishna Eng. Works</div>
+                            <div class="text-red text-sm" style="font-weight: bold;">MFG. REPAIRING & SERVICE PLASTIC EXTRUSION DIES AND PARTS.</div>
+                        </div>
+                        <div class="text-center text-red address-bar text-sm" style="font-weight: bold;">
+                            27, Bal Krishna Nagar, Arbudanagar Road, Ahmedabad.
+                        </div>
+                        <div class="customer-section">
+                            <div class="customer-left">
+                                <div>
+                                    <div class="fixed-line"><span class="text-red">M/s.</span><span class="text-black fixed-text" id="out-customer"></span></div>
+                                    <div class="fixed-line"><span class="text-black fixed-text" id="out-addr1"></span></div>
+                                    <div class="fixed-line"><span class="text-black fixed-text" id="out-addr2"></span></div>
+                                </div>
+                                <div style="margin-top: auto;">
+                                    <span class="text-red">GSTIN No. :</span>
+                                    <span class="text-black underline-input" id="out-gstin" style="width: 70%; min-width: 100px; border-bottom-style: double; border-bottom-width: 3px;"></span>
+                                </div>
+                            </div>
+                            <div class="customer-right">
+                                <div class="state-code text-red" style="font-weight: bold; font-size: 14px;">State GUJARAT Code : 24</div>
+                                <div class="grid-info">
+                                    <div class="text-red">Bill No. :</div>
+                                    <div class="text-black text-center underline-input" id="out-billno" style="min-width: 100px;"></div>
                                     <div class="text-red">Date :</div>
-                                    <div class="text-black text-center underline-input" id="out-dc-date" style="flex: 1; min-width: 0;"></div>
-                                </div>
-                                <div class="text-red">P.O. No. :</div>
-                                <div style="display: flex; gap: 8px; align-items: flex-end;">
-                                    <div class="text-black text-center underline-input" id="out-po-no" style="flex: 1; min-width: 0;"></div>
-                                    <div class="text-red">Date :</div>
-                                    <div class="text-black text-center underline-input" id="out-po-date" style="flex: 1; min-width: 0;"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="table-container">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th class="col-sr">Sr.<br>No.</th>
-                                    <th class="col-part">Particulars</th>
-                                    <th class="col-hsn">HSN Code</th>
-                                    <th class="col-qty">Qty.</th>
-                                    <th class="col-price">Price<br>Unit</th>
-                                    <th class="col-amt">Amount</th>
-                                </tr>
-                            </thead>
-                            <tbody id="out-items-body"></tbody>
-                        </table>
-                    </div>
-                    <div style="border-top: 2px solid var(--red); display: flex;">
-                        <div style="width: 45px; border-right: 2px solid var(--red);"></div>
-                        <div style="flex-grow: 1; border-right: 2px solid var(--red); padding: 4px; position: relative;">
-                            <div style="position: absolute; bottom: 4px; left: 4px; font-size: 11px;">
-                                <span class="text-red">Payment with in </span>
-                                <span class="text-black underline-input" id="out-paydays" style="min-width: 30px; text-align: center;"></span>
-                                <span class="text-red"> days.</span>
-                            </div>
-                        </div>
-                        <div style="width: 80px; border-right: 2px solid var(--red);"></div>
-                        <div style="width: 250px; display: flex; flex-direction: column;">
-                            <div style="display: flex; border-bottom: 1px solid var(--red);">
-                                <div class="text-red" style="width: 140px; border-right: 2px solid var(--red); padding: 4px; text-align: right; font-weight: bold; font-size: 12px;">Total</div>
-                                <div class="text-black" id="out-subtotal" style="width: 110px; padding: 4px; text-align: right; font-weight: bold; font-size: 12px;">0.00</div>
-                            </div>
-                            <div style="display: flex; border-bottom: 1px solid var(--red);">
-                                <div class="text-red" style="width: 140px; border-right: 2px solid var(--red); padding: 4px; text-align: right; font-weight: bold; font-size: 10px; line-height: 1.2;">Package & Freight Charges</div>
-                                <div class="text-black" id="out-pkg" style="width: 110px; padding: 4px; text-align: right; font-weight: bold; font-size: 12px;">0.00</div>
-                            </div>
-                            <div style="display: flex; border-bottom: 1px solid var(--red);">
-                                <div class="text-red" style="width: 140px; border-right: 2px solid var(--red); padding: 4px; text-align: right; font-weight: bold; font-size: 12px;">CGST <span id="out-cgst-pct" class="text-black">9</span>%</div>
-                                <div class="text-black" id="out-cgst-amt" style="width: 110px; padding: 4px; text-align: right; font-weight: bold; font-size: 12px;">0.00</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="footer-section">
-                        <div class="totals-grid">
-                            <div class="words-container">
-                                <span class="text-red" style="font-weight: bold; margin-right: 5px;">Rupees :</span>
-                                <span class="text-black text-sm" id="out-words" style="line-height: 1.5;">Zero</span>
-                            </div>
-                            <div class="taxes-container text-sm">
-                                <div class="tax-row">
-                                    <div class="tax-label text-red">IGST <span id="out-igst-pct" class="text-black">0</span>%</div>
-                                    <div class="tax-val text-black" id="out-igst-amt">0.00</div>
-                                </div>
-                                <div class="tax-row">
-                                    <div class="tax-label text-red">SGST <span id="out-sgst-pct" class="text-black">9</span>%</div>
-                                    <div class="tax-val text-black" id="out-sgst-amt">0.00</div>
+                                    <div class="text-black text-center underline-input" id="out-date" style="min-width: 100px;"></div>
+                                    <div class="text-red">D.C. No. :</div>
+                                    <div style="display: flex; gap: 8px; align-items: flex-end;">
+                                        <div class="text-black text-center underline-input" id="out-dc-no" style="flex: 1; min-width: 0;"></div>
+                                        <div class="text-red">Date :</div>
+                                        <div class="text-black text-center underline-input" id="out-dc-date" style="flex: 1; min-width: 0;"></div>
+                                    </div>
+                                    <div class="text-red">P.O. No. :</div>
+                                    <div style="display: flex; gap: 8px; align-items: flex-end;">
+                                        <div class="text-black text-center underline-input" id="out-po-no" style="flex: 1; min-width: 0;"></div>
+                                        <div class="text-red">Date :</div>
+                                        <div class="text-black text-center underline-input" id="out-po-date" style="flex: 1; min-width: 0;"></div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                        <div class="grand-total-bar">
-                            <div class="gt-empty"></div>
-                            <div class="gt-block" style="background: var(--red); color: white;">
-                                <span>Grand Total</span>
-                                <span id="out-grandtotal">0.00</span>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th class="col-sr">Sr.<br>No.</th>
+                                        <th class="col-part">Particulars</th>
+                                        <th class="col-hsn">HSN Code</th>
+                                        <th class="col-qty">Qty.</th>
+                                        <th class="col-price">Price<br>Unit</th>
+                                        <th class="col-amt">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="out-items-body"></tbody>
+                            </table>
+                        </div>
+                        <div style="border-top: 2px solid var(--red); display: flex;">
+                            <div style="width: 45px; border-right: 2px solid var(--red);"></div>
+                            <div style="flex-grow: 1; border-right: 2px solid var(--red); padding: 4px; position: relative;">
+                                <div style="position: absolute; bottom: 4px; left: 4px; font-size: 11px;">
+                                    <span class="text-red">Payment with in </span>
+                                    <span class="text-black underline-input" id="out-paydays" style="min-width: 30px; text-align: center;"></span>
+                                    <span class="text-red"> days.</span>
+                                </div>
+                            </div>
+                            <div style="width: 80px; border-right: 2px solid var(--red);"></div>
+                            <div style="width: 250px; display: flex; flex-direction: column;">
+                                <div style="display: flex; border-bottom: 1px solid var(--red);">
+                                    <div class="text-red" style="width: 140px; border-right: 2px solid var(--red); padding: 4px; text-align: right; font-weight: bold; font-size: 12px;">Total</div>
+                                    <div class="text-black" id="out-subtotal" style="width: 110px; padding: 4px; text-align: right; font-weight: bold; font-size: 12px;">0.00</div>
+                                </div>
+                                <div style="display: flex; border-bottom: 1px solid var(--red);">
+                                    <div class="text-red" style="width: 140px; border-right: 2px solid var(--red); padding: 4px; text-align: right; font-weight: bold; font-size: 10px; line-height: 1.2;">Package & Freight Charges</div>
+                                    <div class="text-black" id="out-pkg" style="width: 110px; padding: 4px; text-align: right; font-weight: bold; font-size: 12px;">0.00</div>
+                                </div>
+                                <div style="display: flex; border-bottom: 1px solid var(--red);">
+                                    <div class="text-red" style="width: 140px; border-right: 2px solid var(--red); padding: 4px; text-align: right; font-weight: bold; font-size: 12px;">CGST <span id="out-cgst-pct" class="text-black">9</span>%</div>
+                                    <div class="text-black" id="out-cgst-amt" style="width: 110px; padding: 4px; text-align: right; font-weight: bold; font-size: 12px;">0.00</div>
+                                </div>
                             </div>
                         </div>
-                        <div class="terms-signature">
-                            <div class="terms">
-                                <div class="text-red" style="font-weight: bold; display: flex; justify-content: space-between;">
-                                    <span>Terms & Conditions</span>
-                                    <span>E. & O. E.</span>
+                        <div class="footer-section">
+                            <div class="totals-grid">
+                                <div class="words-container">
+                                    <span class="text-red" style="font-weight: bold; margin-right: 5px;">Rupees :</span>
+                                    <span class="text-black text-sm" id="out-words" style="line-height: 1.5;">Zero</span>
                                 </div>
-                                <ol class="text-red" style="padding-left: 15px; margin: 4px 0; color: var(--red);">
-                                    <li style="color: var(--red);">Subject to Ahmedabad Jurisdiction.</li>
-                                    <li style="color: var(--red);">Interest @ 18% will be charged if payment is not made within given time.</li>
-                                </ol>
-                                <div style="margin-top: 10px;">
-                                    <span class="text-red" style="font-weight: bold;">GSTIN No. : </span>
-                                    <span class="text-red" style="font-weight: bold; font-size: 12px;">24ATOPP8211F1ZM</span>
+                                <div class="taxes-container text-sm">
+                                    <div class="tax-row">
+                                        <div class="tax-label text-red">IGST <span id="out-igst-pct" class="text-black">0</span>%</div>
+                                        <div class="tax-val text-black" id="out-igst-amt">0.00</div>
+                                    </div>
+                                    <div class="tax-row">
+                                        <div class="tax-label text-red">SGST <span id="out-sgst-pct" class="text-black">9</span>%</div>
+                                        <div class="tax-val text-black" id="out-sgst-amt">0.00</div>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="signature">
-                                <div class="text-red" style="font-weight: bold; font-size: 12px;">For, Krishna Eng. Works</div>
-                                <div class="text-red" style="font-weight: bold; font-size: 11px;">Authorised Signatory</div>
+                            <div class="grand-total-bar">
+                                <div class="gt-empty"></div>
+                                <div class="gt-block" style="background: var(--red); color: white;">
+                                    <span>Grand Total</span>
+                                    <span id="out-grandtotal">0.00</span>
+                                </div>
+                            </div>
+                            <div class="terms-signature">
+                                <div class="terms">
+                                    <div class="text-red" style="font-weight: bold; display: flex; justify-content: space-between;">
+                                        <span>Terms & Conditions</span>
+                                        <span>E. & O. E.</span>
+                                    </div>
+                                    <ol class="text-red" style="padding-left: 15px; margin: 4px 0; color: var(--red);">
+                                        <li style="color: var(--red);">Subject to Ahmedabad Jurisdiction.</li>
+                                        <li style="color: var(--red);">Interest @ 18% will be charged if payment is not made within given time.</li>
+                                    </ol>
+                                    <div style="margin-top: 10px;">
+                                        <span class="text-red" style="font-weight: bold;">GSTIN No. : </span>
+                                        <span class="text-red" style="font-weight: bold; font-size: 12px;">24ATOPP8211F1ZM</span>
+                                    </div>
+                                </div>
+                                <div class="signature">
+                                    <div class="text-red" style="font-weight: bold; font-size: 12px;">For, Krishna Eng. Works</div>
+                                    <div class="text-red" style="font-weight: bold; font-size: 11px;">Authorised Signatory</div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -490,26 +583,68 @@
         </div>
     </div>
 
+    <!-- TAB 3: SAVED BILLS -->
+    <div id="tab-saved" class="tab-view">
+        <div class="app-card">
+            <div class="card-title">Search Saved Bills</div>
+            <input type="search" id="search-bills" placeholder="Search by Customer Name, Bill No, or Date..." oninput="renderSavedBills()">
+        </div>
+        <div id="saved-bills-list"></div>
+    </div>
+
+    <!-- ACTION MODAL FOR SAVED BILL -->
+    <div class="modal-overlay" id="bill-modal" onclick="closeModal(event)">
+        <div class="modal-sheet">
+            <div class="modal-title" id="modal-bill-title">Bill Options</div>
+            <button type="button" class="modal-btn btn-load" onclick="loadSelectedBill()">📂 Open / Edit Bill</button>
+            <button type="button" class="modal-btn btn-del" onclick="deleteSelectedBill()">🗑️ Delete Bill</button>
+            <button type="button" class="modal-btn btn-cancel" onclick="closeModal()">Cancel</button>
+        </div>
+    </div>
+
     <!-- Bottom App Navigation -->
     <nav class="bottom-nav">
         <button type="button" class="nav-btn active" id="btn-edit" onclick="switchTab('edit')">✏️ Edit</button>
         <button type="button" class="nav-btn" id="btn-preview" onclick="switchTab('preview')">👁️ Preview</button>
-        <button type="button" class="nav-btn download-btn" onclick="saveAndDownload()">⬇ PDF</button>
+        <button type="button" class="nav-btn" id="btn-saved" onclick="switchTab('saved')">📂 Saved</button>
+        <button type="button" class="nav-btn download-btn" onclick="downloadImage()">⬇ Image</button>
     </nav>
 
     <script>
         const db = new Dexie("BillingDB");
-        db.version(1).stores({ invoices: '++id, billNo, date, customerName, grandTotal' });
+        db.version(2).stores({ invoices: '++id, billNo, date, customerName, grandTotal' });
 
         let items = [];
         const MAX_PRINT_ROWS = 15;
+        let currentZoom = 1;
+        let selectedBillId = null;
 
         function switchTab(tab) {
-            document.getElementById('tab-edit').classList.toggle('active', tab === 'edit');
-            document.getElementById('tab-preview').classList.toggle('active', tab === 'preview');
-            document.getElementById('btn-edit').classList.toggle('active', tab === 'edit');
-            document.getElementById('btn-preview').classList.toggle('active', tab === 'preview');
+            ['edit', 'preview', 'saved'].forEach(t => {
+                document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+                document.getElementById('btn-' + t).classList.toggle('active', t === tab);
+            });
+            if (tab === 'preview') resetZoom();
+            if (tab === 'saved') renderSavedBills();
             window.scrollTo(0, 0);
+        }
+
+        function resetZoom() {
+            const a4WidthPx = 794; // ~210mm at 96dpi
+            const screenW = window.innerWidth - 20;
+            currentZoom = Math.min(1, Math.max(0.35, screenW / a4WidthPx));
+            applyZoom();
+        }
+
+        function changeZoom(delta) {
+            currentZoom = Math.min(1.5, Math.max(0.3, currentZoom + delta));
+            applyZoom();
+        }
+
+        function applyZoom() {
+            const box = document.getElementById('preview-scale-box');
+            box.style.transform = `scale(${currentZoom})`;
+            box.style.height = (1123 * currentZoom) + 'px';
         }
 
         function escapeHtml(str) {
@@ -534,7 +669,7 @@
         }
 
         function addItem() {
-            const id = Date.now();
+            const id = Date.now() + Math.random();
             items.push({ id, particulars: '', hsn: '', qty: 0, price: 0 });
             renderItemInputs();
             updateInvoice();
@@ -671,37 +806,136 @@
             return str.trim();
         }
 
-        function saveAndDownload() {
-            const billNo = document.getElementById('in-billno').value;
-            const date = document.getElementById('in-date').value;
-            const customerName = document.getElementById('in-customer').value;
-
+        function getBillData() {
             const subtotal = items.reduce((acc, it) => acc + (it.qty * it.price), 0);
             const pkg = parseFloat(document.getElementById('in-pkg').value) || 0;
             const taxable = subtotal + pkg;
-            const cgst = taxable * ((parseFloat(document.getElementById('in-cgst').value) || 0)/100);
-            const sgst = taxable * ((parseFloat(document.getElementById('in-sgst').value) || 0)/100);
-            const igst = taxable * ((parseFloat(document.getElementById('in-igst').value) || 0)/100);
-            const grandTotal = Math.round(taxable + cgst + sgst + igst);
+            const cgstPct = parseFloat(document.getElementById('in-cgst').value) || 0;
+            const sgstPct = parseFloat(document.getElementById('in-sgst').value) || 0;
+            const igstPct = parseFloat(document.getElementById('in-igst').value) || 0;
+            const grandTotal = Math.round(taxable * (1 + (cgstPct + sgstPct + igstPct) / 100));
 
-            // Temporarily ensure preview is visible for html2pdf capture
-            const previewTab = document.getElementById('tab-preview');
-            const wasHidden = !previewTab.classList.contains('active');
-            if (wasHidden) previewTab.classList.add('active');
+            return {
+                billNo: document.getElementById('in-billno').value,
+                date: document.getElementById('in-date').value,
+                customerName: document.getElementById('in-customer').value || 'Unnamed Customer',
+                addr1: document.getElementById('in-addr1').value,
+                addr2: document.getElementById('in-addr2').value,
+                gstin: document.getElementById('in-gstin').value,
+                dcNo: document.getElementById('in-dc-no').value,
+                dcDate: document.getElementById('in-dc-date').value,
+                poNo: document.getElementById('in-po-no').value,
+                poDate: document.getElementById('in-po-date').value,
+                pkg: document.getElementById('in-pkg').value,
+                paydays: document.getElementById('in-paydays').value,
+                cgst: cgstPct,
+                sgst: sgstPct,
+                igst: igstPct,
+                items: JSON.parse(JSON.stringify(items)),
+                grandTotal
+            };
+        }
 
-            db.invoices.put({ billNo, date, customerName, grandTotal }).then(() => {
+        function saveCurrentBill(showAlert = true) {
+            const data = getBillData();
+            return db.invoices.put(data).then(() => {
+                if (showAlert) alert(`Bill #${data.billNo} saved!`);
+            });
+        }
+
+        function downloadImage() {
+            saveCurrentBill(false).then(() => {
+                const previewTab = document.getElementById('tab-preview');
+                const scaleBox = document.getElementById('preview-scale-box');
+                const wasHidden = !previewTab.classList.contains('active');
+                const oldTransform = scaleBox.style.transform;
+
+                if (wasHidden) previewTab.classList.add('active');
+                scaleBox.style.transform = 'scale(1)';
+
                 const element = document.getElementById('invoice-preview-element');
-                const opt = {
-                    margin: 0,
-                    filename: `Invoice_${billNo}.pdf`,
-                    image: { type: 'jpeg', quality: 1 },
-                    html2canvas: { scale: 4, scrollY: 0 },
-                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-                };
-                html2pdf().set(opt).from(element).save().then(() => {
+                html2canvas(element, { scale: 3, useCORS: true }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = `Invoice_${document.getElementById('in-billno').value}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+
+                    scaleBox.style.transform = oldTransform;
                     if (wasHidden) previewTab.classList.remove('active');
                 });
             });
+        }
+
+        function renderSavedBills() {
+            const query = (document.getElementById('search-bills').value || '').toLowerCase();
+            const list = document.getElementById('saved-bills-list');
+            db.invoices.reverse().toArray().then(all => {
+                const filtered = all.filter(b =>
+                    (b.customerName || '').toLowerCase().includes(query) ||
+                    String(b.billNo).includes(query) ||
+                    (b.date || '').includes(query)
+                );
+                if (filtered.length === 0) {
+                    list.innerHTML = '<div style="text-align:center; color:#6b7280; padding:30px;">No saved bills found.</div>';
+                    return;
+                }
+                list.innerHTML = filtered.map(b => `
+                    <div class="saved-item" onclick="openBillModal(${b.id}, '${escapeHtml(b.customerName)}', '${escapeHtml(b.billNo)}')">
+                        <div>
+                            <div class="saved-name">#${escapeHtml(b.billNo)} - ${escapeHtml(b.customerName)}</div>
+                            <div class="saved-meta">Date: ${formatDate(b.date)}</div>
+                        </div>
+                        <div class="saved-amt">₹ ${b.grandTotal || 0}</div>
+                    </div>
+                `).join('');
+            });
+        }
+
+        function openBillModal(id, name, billNo) {
+            selectedBillId = id;
+            document.getElementById('modal-bill-title').innerText = `Bill #${billNo} - ${name}`;
+            document.getElementById('bill-modal').classList.add('open');
+        }
+
+        function closeModal(e) {
+            if (!e || e.target.id === 'bill-modal') {
+                document.getElementById('bill-modal').classList.remove('open');
+            }
+        }
+
+        function loadSelectedBill() {
+            db.invoices.get(selectedBillId).then(b => {
+                if (!b) return;
+                document.getElementById('in-customer').value = b.customerName || '';
+                document.getElementById('in-addr1').value = b.addr1 || '';
+                document.getElementById('in-addr2').value = b.addr2 || '';
+                document.getElementById('in-gstin').value = b.gstin || '';
+                document.getElementById('in-billno').value = b.billNo || '';
+                document.getElementById('in-date').value = b.date || '';
+                document.getElementById('in-dc-no').value = b.dcNo || '';
+                document.getElementById('in-dc-date').value = b.dcDate || '';
+                document.getElementById('in-po-no').value = b.poNo || '';
+                document.getElementById('in-po-date').value = b.poDate || '';
+                document.getElementById('in-pkg').value = b.pkg || '';
+                document.getElementById('in-paydays').value = b.paydays || 7;
+                document.getElementById('in-cgst').value = b.cgst ?? 9;
+                document.getElementById('in-sgst').value = b.sgst ?? 9;
+                document.getElementById('in-igst').value = b.igst ?? 0;
+                items = b.items && b.items.length ? b.items : [];
+                renderItemInputs();
+                updateInvoice();
+                closeModal();
+                switchTab('edit');
+            });
+        }
+
+        function deleteSelectedBill() {
+            if (confirm("Delete this saved bill permanently?")) {
+                db.invoices.delete(selectedBillId).then(() => {
+                    closeModal();
+                    renderSavedBills();
+                });
+            }
         }
 
         function newInvoice() {
@@ -717,6 +951,7 @@
                 document.getElementById('in-pkg').value = '';
                 items = [];
                 initApp();
+                switchTab('edit');
             }
         }
 
