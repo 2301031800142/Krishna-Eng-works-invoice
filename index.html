@@ -87,7 +87,7 @@
         .form-row { display: flex; gap: 10px; }
         .form-row > .form-group { flex: 1; min-width: 0; }
         label { font-size: 12px; font-weight: 500; color: #6b7280; }
-        input[type="text"], input[type="number"], input[type="date"], input[type="search"] {
+        input[type="text"], input[type="number"], input[type="date"], input[type="search"], textarea {
             padding: 11px 12px;
             border: 1px solid #d1d5db;
             border-radius: 8px;
@@ -95,8 +95,9 @@
             font-size: 16px;
             width: 100%;
             background: #f9fafb;
+            resize: vertical;
         }
-        input:focus { outline: none; border-color: var(--red); background: #fff; }
+        input:focus, textarea:focus { outline: none; border-color: var(--red); background: #fff; }
 
         /* Item Cards */
         .item-entry {
@@ -376,21 +377,21 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>D.C. No.</label>
-                    <input type="text" id="in-dc-no" oninput="updateInvoice()">
+                    <textarea id="in-dc-no" rows="2" placeholder="123&#10;124" oninput="updateInvoice()"></textarea>
                 </div>
                 <div class="form-group">
                     <label>D.C. Date</label>
-                    <input type="date" id="in-dc-date" oninput="updateInvoice()">
+                    <textarea id="in-dc-date" rows="2" placeholder="05-12-2026&#10;06-12-2026" oninput="updateInvoice()"></textarea>
                 </div>
             </div>
             <div class="form-row">
                 <div class="form-group">
                     <label>P.O. No.</label>
-                    <input type="text" id="in-po-no" oninput="updateInvoice()">
+                    <textarea id="in-po-no" rows="2" placeholder="123&#10;124" oninput="updateInvoice()"></textarea>
                 </div>
                 <div class="form-group">
                     <label>P.O. Date</label>
-                    <input type="date" id="in-po-date" oninput="updateInvoice()">
+                    <textarea id="in-po-date" rows="2" placeholder="05-12-2026&#10;06-12-2026" oninput="updateInvoice()"></textarea>
                 </div>
             </div>
         </div>
@@ -731,9 +732,9 @@
             document.getElementById('out-billno').innerText = document.getElementById('in-billno').value;
             document.getElementById('out-date').innerText = formatDate(document.getElementById('in-date').value);
             document.getElementById('out-dc-no').innerText = document.getElementById('in-dc-no').value;
-            document.getElementById('out-dc-date').innerText = formatDate(document.getElementById('in-dc-date').value);
+            document.getElementById('out-dc-date').innerText = document.getElementById('in-dc-date').value;
             document.getElementById('out-po-no').innerText = document.getElementById('in-po-no').value;
-            document.getElementById('out-po-date').innerText = formatDate(document.getElementById('in-po-date').value);
+            document.getElementById('out-po-date').innerText = document.getElementById('in-po-date').value;
             document.getElementById('out-paydays').innerText = document.getElementById('in-paydays').value || 7;
 
             let subtotal = 0;
