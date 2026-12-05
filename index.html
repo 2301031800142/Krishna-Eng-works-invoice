@@ -381,7 +381,8 @@
                 </div>
                 <div class="form-group">
                     <label>D.C. Date</label>
-                    <textarea id="in-dc-date" rows="2" placeholder="05-12-2026&#10;06-12-2026" oninput="updateInvoice()"></textarea>
+                    <input type="date" id="in-dc-date" oninput="updateInvoice()" style="margin-bottom: 6px;">
+                    <input type="date" id="in-dc-date-2" oninput="updateInvoice()">
                 </div>
             </div>
             <div class="form-row">
@@ -391,7 +392,8 @@
                 </div>
                 <div class="form-group">
                     <label>P.O. Date</label>
-                    <textarea id="in-po-date" rows="2" placeholder="05-12-2026&#10;06-12-2026" oninput="updateInvoice()"></textarea>
+                    <input type="date" id="in-po-date" oninput="updateInvoice()" style="margin-bottom: 6px;">
+                    <input type="date" id="in-po-date-2" oninput="updateInvoice()">
                 </div>
             </div>
         </div>
@@ -732,9 +734,15 @@
             document.getElementById('out-billno').innerText = document.getElementById('in-billno').value;
             document.getElementById('out-date').innerText = formatDate(document.getElementById('in-date').value);
             document.getElementById('out-dc-no').innerText = document.getElementById('in-dc-no').value;
-            document.getElementById('out-dc-date').innerText = document.getElementById('in-dc-date').value;
+            document.getElementById('out-dc-date').innerText = [
+                formatDate(document.getElementById('in-dc-date').value),
+                formatDate(document.getElementById('in-dc-date-2').value)
+            ].filter(Boolean).join('\n');
             document.getElementById('out-po-no').innerText = document.getElementById('in-po-no').value;
-            document.getElementById('out-po-date').innerText = document.getElementById('in-po-date').value;
+            document.getElementById('out-po-date').innerText = [
+                formatDate(document.getElementById('in-po-date').value),
+                formatDate(document.getElementById('in-po-date-2').value)
+            ].filter(Boolean).join('\n');
             document.getElementById('out-paydays').innerText = document.getElementById('in-paydays').value || 7;
 
             let subtotal = 0;
@@ -825,8 +833,10 @@
                 gstin: document.getElementById('in-gstin').value,
                 dcNo: document.getElementById('in-dc-no').value,
                 dcDate: document.getElementById('in-dc-date').value,
+                dcDate2: document.getElementById('in-dc-date-2').value,
                 poNo: document.getElementById('in-po-no').value,
                 poDate: document.getElementById('in-po-date').value,
+                poDate2: document.getElementById('in-po-date-2').value,
                 pkg: document.getElementById('in-pkg').value,
                 paydays: document.getElementById('in-paydays').value,
                 cgst: cgstPct,
@@ -915,8 +925,10 @@
                 document.getElementById('in-date').value = b.date || '';
                 document.getElementById('in-dc-no').value = b.dcNo || '';
                 document.getElementById('in-dc-date').value = b.dcDate || '';
+                document.getElementById('in-dc-date-2').value = b.dcDate2 || '';
                 document.getElementById('in-po-no').value = b.poNo || '';
                 document.getElementById('in-po-date').value = b.poDate || '';
+                document.getElementById('in-po-date-2').value = b.poDate2 || '';
                 document.getElementById('in-pkg').value = b.pkg || '';
                 document.getElementById('in-paydays').value = b.paydays || 7;
                 document.getElementById('in-cgst').value = b.cgst ?? 9;
@@ -947,8 +959,10 @@
                 document.getElementById('in-gstin').value = '';
                 document.getElementById('in-dc-no').value = '';
                 document.getElementById('in-dc-date').value = '';
+                document.getElementById('in-dc-date-2').value = '';
                 document.getElementById('in-po-no').value = '';
                 document.getElementById('in-po-date').value = '';
+                document.getElementById('in-po-date-2').value = '';
                 document.getElementById('in-pkg').value = '';
                 items = [];
                 initApp();
